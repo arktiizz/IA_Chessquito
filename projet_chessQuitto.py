@@ -5,9 +5,9 @@ from collections import Counter
 # --- Constantes ---
 TAILLE = 4  # 4x4 taille du plateau
 typesPieces = {
-    1: {'R':5, 'T':4, 'F':3, 'C':2 },  # Reine, Tour, Fou, Cavalier
-    2: {'T':5, 'F':3, 'C':2, 'P':1 },  # Tour, Fou, Cavalier, Pion
-    3: {'K':10, 'T':5, 'F':3, 'C':2}  # Roi, Tour, Fou, Cavalier
+    1: {'R':5, 'T':4, 'C':3, 'F':2  },  # Reine, Tour, Cavalier, Fou
+    2: {'T':4, 'C':3, 'F':2, 'P':1 },  # Tour, Cavalier, Fou, Pion
+    3: {'K':10, 'T':4, 'C':3, 'F':2}  # Roi, Tour, Cavalier, Fou
 }
 
 # --- Fonctions utilitaires ---
@@ -600,7 +600,7 @@ def jouerPartie():
                 else:
                     print("La machine ne peut pas placer de pièce!")
             tour_placement = 'X'
-    
+        affiche(jeu)
     
     print("\n=== PHASE 2 : MOUVEMENT ===")
     affiche(jeu)
