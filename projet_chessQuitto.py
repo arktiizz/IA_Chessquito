@@ -606,15 +606,15 @@ def jouerPartie():
     affiche(jeu)
     
     # Phase de mouvement
-    tour = 'X'  # Le joueur commence
+    tour = joueur_debut
     
     while True:
         termine, gagnant = jeuTermine(jeu, regle)
         if termine:
             if gagnant == 'X':
-                print("🎉 Vous avez gagné !")
+                print(" Vous avez gagné !")
             else:
-                print("💻 La machine a gagné !")
+                print(" La machine a gagné !")
             break
         
         # Vérifier la règle des 5 mouvements sans prise
