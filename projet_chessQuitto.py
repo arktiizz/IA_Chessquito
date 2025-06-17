@@ -317,18 +317,34 @@ def obtenirMouvementsPossibles(jeu, x, y, piece_type):
                     case_orig = jeu[x][y]
                     if (case_orig.islower() and case_dest.isupper()) or (case_orig.isupper() and case_dest.islower()):
                         mouvements.append((nx, ny))
-    
-    elif piece_type == 'P':  # Pion
-        directions = [(-1,-1), (-1,1), (1,-1), (1,1)]  # Diagonales adjacentes
-        for dx, dy in directions:
-            nx, ny = x + dx, y + dy
-            if 0 <= nx < TAILLE and 0 <= ny < TAILLE:
-                case_dest = jeu[nx][ny]
-                if case_dest != '.':
-                    case_orig = jeu[x][y]
-                    if (case_orig.islower() and case_dest.isupper()) or (case_orig.isupper() and case_dest.islower()):
-                        mouvements.append((nx, ny))
-    
+
+    elif piece_type == 'P':  # Pion avec déplacement bidirectionnel personnalisé
+        directions_avance = [-1, 1]  # Peut avancer vers le haut et vers le bas
+        case_orig = jeu[x][y]
+
+        for direction in directions_avance:
+            # Avancer d'une case tout droit
+            nx, ny = x + direction, y
+            if 0 <= nx < TAILLE and jeu[nx][ny] == '.':
+                mouvements.append((nx, ny))
+
+                # Double pas depuis lignes de départ personnalisées : 0 et 3
+                if (x == 0 and direction == 1) or (x == 3 and direction == -1):
+                    nx2 = x + 2 * direction
+                    if 0 <= nx2 < TAILLE and jeu[nx2][ny] == '.':
+                        mouvements.append((nx2, ny))
+
+            # Captures diagonales dans cette direction
+            for dy in [-1, 1]:
+                cx, cy = x + direction, y + dy
+                if 0 <= cx < TAILLE and 0 <= cy < TAILLE:
+                    case_dest = jeu[cx][cy]
+                    if case_dest != '.' and (
+                            (case_orig.islower() and case_dest.isupper()) or
+                            (case_orig.isupper() and case_dest.islower())
+                    ):
+                        mouvements.append((cx, cy))
+
     return mouvements
 
 def jouerMouvement(jeu, x1, y1, x2, y2):
@@ -601,7 +617,7 @@ def jouerPartie():
                     print("La machine ne peut pas placer de pièce!")
             tour_placement = 'X'
         affiche(jeu)
-    
+
     print("\n=== PHASE 2 : MOUVEMENT ===")
     affiche(jeu)
     
