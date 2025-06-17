@@ -50,6 +50,19 @@ def coupPossiblePlacement(jeu, i, j):
     """Vérifie que la case soit disponible lors du placement d'une pièce"""
     return jeu[i][j] == "."
 
+def aDesCoupsLegaux(jeu, joueur):
+    """Vérifie si le joueur a au moins un coup légal"""
+    pieces = obtenirPiecesJoueur(jeu, joueur)
+    for x, y, p in pieces:
+        mouvements = obtenirMouvementsPossibles(jeu, x, y, p)
+        for nx, ny in mouvements:
+            nouveau = jouerMouvement(copy.deepcopy(jeu), x, y, nx, ny)
+            pos = trouverRoi(nouveau, joueur)
+            if pos and not estEnEchec(nouveau, pos):
+                return True
+    return False
+
+
 def jouerPlacement(jeu, i, j, joueur, piece):
     """Place la pièce sur le plateau (minuscule pour la machine et majuscule pour nous)"""
     nouveauJeu = copy.deepcopy(jeu)
@@ -164,24 +177,24 @@ def estEnEchec(jeu, joueur):
     roi_pos = trouverRoi(jeu, joueur)
     if not roi_pos:
         return False
-    
+
     roi_x, roi_y = roi_pos
     adversaire = 'O' if joueur == 'X' else 'X'
-    
+
     # Vérifier si une pièce adverse peut attaquer le roi
     for i in range(TAILLE):
         for j in range(TAILLE):
             case = jeu[i][j]
             if case == '.':
                 continue
-            
+
             # Vérifier si c'est une pièce de l'adversaire
             if (adversaire == 'X' and case.isupper()) or (adversaire == 'O' and case.islower()):
                 piece_type = case.upper()
                 mouvements = obtenirMouvementsPossibles(jeu, i, j, piece_type)
                 if (roi_x, roi_y) in mouvements:
                     return True
-    
+
     return False
 
 def placementValide(jeu, i, j, joueur, piece, regle):
@@ -206,6 +219,16 @@ def placementValide(jeu, i, j, joueur, piece, regle):
         return False
     
     return True
+
+def peutSortirDEchec(jeu, joueur, pos_reine):
+    """Vérifie si la Reine-Roi peut sortir d’échec"""
+    x, y = pos_reine
+    mouvements = obtenirMouvementsPossibles(jeu, x, y, joueur)
+    for nx, ny in mouvements:
+        nouveau = jouerMouvement(copy.deepcopy(jeu), x, y, nx, ny)
+        if not estEnEchec(nouveau, joueur):
+            return True
+    return False
 
 def meilleurCoupMachine(jeu, regle):
     """Trouve le meilleur coup pour la machine avec une évaluation plus intelligente"""
@@ -306,16 +329,21 @@ def obtenirMouvementsPossibles(jeu, x, y, piece_type):
                         mouvements.append((nx, ny))
     
     elif piece_type == 'K':  # Roi
-        directions = [(-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1)]
+        directions = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
         for dx, dy in directions:
             nx, ny = x + dx, y + dy
             if 0 <= nx < TAILLE and 0 <= ny < TAILLE:
-                if jeu[nx][ny] == '.':
-                    mouvements.append((nx, ny))
-                else:
-                    case_dest = jeu[nx][ny]
-                    case_orig = jeu[x][y]
-                    if (case_orig.islower() and case_dest.isupper()) or (case_orig.isupper() and case_dest.islower()):
+                case_dest = jeu[nx][ny]
+                case_orig = jeu[x][y]
+                # Vérifie si la case est vide ou contient une pièce adverse
+                if case_dest == '.' or (case_orig.islower() != case_dest.islower()):
+                    # Simule le mouvement
+                    nouveau_jeu = copy.deepcopy(jeu)
+                    nouveau_jeu[nx][ny] = case_orig
+                    nouveau_jeu[x][y] = '.'
+                    joueur = 'X' if case_orig.isupper() else 'O'
+                    # Vérifie que le roi ou la reine-roi ne se met pas en échec
+                    if not estEnEchec(nouveau_jeu, (nx, ny)):
                         mouvements.append((nx, ny))
 
     elif piece_type == 'P':  # Pion avec déplacement bidirectionnel personnalisé
@@ -520,26 +548,31 @@ def regle2_victoire(jeu):
     return False, None
 
 def regle3_victoire(jeu):
-    """Règle 3: Mettre le Roi adverse en échec et mat ou l'éliminer"""
-    roi_X_pos = None
-    roi_O_pos = None
-    
-    # Trouver les positions des rois
-    for i in range(TAILLE):
-        for j in range(TAILLE):
-            case = jeu[i][j]
-            if case == 'K':
-                roi_X_pos = (i, j)
-            elif case == 'k':
-                roi_O_pos = (i, j)
-    
-    # Si un roi n'existe plus
-    if roi_X_pos is None:
+    """Règle 3 : Mettre la Reine-Roi en échec et mat, pat, ou compter la valeur après 5 coups sans prise"""
+    # Trouver les positions des Reine-Rois
+    pos_X = trouverRoi(jeu, 'X')
+    pos_O = trouverRoi(jeu, 'O')
+
+    if pos_X is None:
         return True, 'O'
-    if roi_O_pos is None:
+    if pos_O is None:
         return True, 'X'
-    
+
+    # Vérifier échec et mat ou pat
+    if estEnEchec(jeu, pos_X):
+        if not peutSortirDEchec(jeu, 'X', pos_X):
+            return True, 'O'
+    elif not aDesCoupsLegaux(jeu, 'X'):
+        return True, 'O'  # Pat de X
+
+    if estEnEchec(jeu, pos_O):
+        if not peutSortirDEchec(jeu, 'O', pos_O):
+            return True, 'X'
+    elif not aDesCoupsLegaux(jeu, 'O'):
+        return True, 'X'  # Pat de O
+
     return False, None
+
 
 def compterDeplacementsSansPrise(jeu_initial, jeu_actuel):
     """Compte le nombre de déplacements sans prise"""
