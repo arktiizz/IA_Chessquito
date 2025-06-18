@@ -16,13 +16,39 @@ def nouveauJeu():
     return [['.' for _ in range(TAILLE)] for _ in range(TAILLE)]
 
 def affiche(jeu):
-    """Permet d'afficher un jeu"""
+    """Permet d'afficher un jeu avec couleurs et indices"""
+    
+    # Codes couleur ANSI
+    ROUGE = '\033[91m'      # Pour les majuscules
+    BLEU = '\033[94m'       # Pour les minuscules
+    RESET = '\033[0m'       # Pour reset la couleur
+    GRIS = '\033[90m'       # Pour les indices
+    
     print("Voici le jeu en cours")
+    
+    # Affichage de l'en-tête avec les lettres des colonnes
+    print("    ", end="")  # Espacement pour aligner avec les numéros de ligne
+    for col in range(TAILLE):
+        print(f" {GRIS}{chr(65 + col)}{RESET} ", end="")  # A, B, C, D...
+    print()
+    
+    # Affichage du plateau avec numéros de ligne
     for i in range(TAILLE):
-        ligne = ""
+        print(f"{GRIS}{i}{RESET}   ", end="")  # Numéro de ligne
         for j in range(TAILLE):
-            ligne += f" {jeu[i][j]} "
-        print(ligne)
+            case = jeu[i][j]
+            if case.isupper():
+                # Majuscules en rouge
+                print(f" {ROUGE}{case}{RESET} ", end="")
+            elif case.islower():
+                # Minuscules en bleu
+                print(f" {BLEU}{case}{RESET} ", end="")
+            else:
+                # Autres caractères (comme '.') sans couleur
+                print(f" {case} ", end="")
+        print()  # Nouvelle ligne après chaque rangée
+    
+    print("------")
 
 def afficheMatrice():
     """Présente la matrice des coups"""
@@ -162,7 +188,6 @@ def evalPlacement(jeu, regle):
 
     return score_O - score_X
 
-# --- Nouvelles fonctions pour la règle 3 ---
 def trouverRoi(jeu, joueur):
     """Trouve la position du roi d'un joueur"""
     for i in range(TAILLE):
@@ -346,7 +371,7 @@ def obtenirMouvementsPossibles(jeu, x, y, piece_type):
                     if not estEnEchec(nouveau_jeu, (nx, ny)):
                         mouvements.append((nx, ny))
 
-    elif piece_type == 'P':  # Pion avec déplacement bidirectionnel personnalisé
+    elif piece_type == 'P':  
         directions_avance = [-1, 1]  # Peut avancer vers le haut et vers le bas
         case_orig = jeu[x][y]
 
